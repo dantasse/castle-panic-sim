@@ -416,8 +416,8 @@ def wall_takes_it(state, moves):
 
 
 @strategy
-def best_rules(state, moves):
-    """The best rule list so far. exact_and_tomorrow_boot, plus two fixes:
+def rules_1(state, moves):
+    """Rules 1.0. exact_and_tomorrow_boot, plus two fixes:
     - catch the leader before rebuilding the wall, if you can
     - Boot plain goblins, because a special monster does its trick again when it comes back"""
     catch, boot, wall = _split(moves)
@@ -434,14 +434,15 @@ def best_rules(state, moves):
 
 
 @strategy
-def better_rules(state, moves):
-    """best_rules plus three exceptions learned from the look-ahead player:
+def rules_2(state, moves):
+    """Rules 2.0, the best rule list so far. rules_1 plus three exceptions learned from the
+    look-ahead player:
     1. Wall up and two or more monsters on the last 3 spaces: catch the second one, not the leader.
        The wall takes the leader.
     2. Pile empty: don't spend a Hero or Any-color on a monster that isn't on the last 3 spaces yet.
     3. Wall down with a monster right behind the leader: before rebuilding, use an exact card if that
        card could catch something else within 3 turns' walk. Not if the leader is on the last space."""
-    move = best_rules(state, moves)
+    move = rules_1(state, moves)
     if move is None:
         return None
     catch = _split(moves)[0]
@@ -540,7 +541,7 @@ def _lookahead(state, moves, rollouts):
                 g.play(m)
             if not g.solo or m is None:
                 g.finish_turn()
-            wins += g.run(best_rules)
+            wins += g.run(rules_1)
         if wins > best_wins:
             best, best_wins = m, wins
     return best

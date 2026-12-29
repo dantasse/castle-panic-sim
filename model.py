@@ -210,7 +210,7 @@ def _collect(job):
     """
     seed, games, params = job
     rng = random.Random(seed)
-    strat = player(Net(params)) if params else c.best_rules
+    strat = player(Net(params)) if params else c.rules_1
     X, y = [], []
     for i in range(games):
         g = c.Game(2, random.Random(f"train{seed}/{i}"), start_cards=rng.choice((1, 2, 2, 3, 3, 4, 5)))
@@ -242,7 +242,7 @@ def collect(net, games, seed):
 
 def _win(job):
     params, players, seed, lo, hi = job
-    strat = player(Net(params)) if params else c.best_rules
+    strat = player(Net(params)) if params else c.rules_1
     return [c.Game(players, random.Random(f"{seed}/{i}")).run(strat) for i in range(lo, hi)]
 
 
@@ -274,4 +274,4 @@ if __name__ == "__main__":
         train()
     else:
         for p in (2, 3, 4):
-            print(f"{p} players: best_rules {win_rate(None, p, 20000):.1%}, learned {win_rate(Net.load(), p, 20000):.1%}")
+            print(f"{p} players: rules_1 {win_rate(None, p, 20000):.1%}, learned {win_rate(Net.load(), p, 20000):.1%}")

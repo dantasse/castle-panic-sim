@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Find turns where a strategy's choice is clearly worse than another play.
 
-    python find_disagreements.py --strategy exact_and_tomorrow --players 2 --games 300 --out turns.json
+    python find_disagreements.py --strategy rules_2 --players 2 --games 300 --out turns.json
 
 Every legal play (and passing) is tried from the same position, many times, with the hidden cards
 and monsters reshuffled. The strategy itself plays out the rest of each game.
@@ -27,7 +27,7 @@ def value(state, move, strat, n, tag):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--strategy", default="exact_and_tomorrow")
+    a.add_argument("--strategy", default="rules_2")
     a.add_argument("--players", type=int, default=2, choices=range(2, 5))
     a.add_argument("--games", type=int, default=300)
     a.add_argument("--gap", type=float, default=0.05, help="smallest win-rate gap worth reporting")

@@ -7,8 +7,8 @@ nothing else; the learned player and the advisor need numpy.
     python castle_panic.py                              # compare every built-in strategy
     python castle_panic.py --players 3 --games 20000
     python castle_panic.py --file my_strategies.py      # add your own
-    python castle_panic.py --watch better_rules --seed 7  # print one game turn by turn
-    python castle_panic.py --file model.py --only better_rules,learned
+    python castle_panic.py --watch rules_2 --seed 7  # print one game turn by turn
+    python castle_panic.py --file model.py --only rules_2,learned
     python advise.py --board "G..S.GMGR" --hands "wall, green triangle" "green square, red square" \
                      --turn 2 --pile G                  # rate every move in a position
 
@@ -16,8 +16,8 @@ Win rates over 40,000 games or more:
 
 | Player | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| `best_rules` | 57.4% | 81.2% | 93.2% |
-| `better_rules` | 59.4% | 82.5% | 93.7% |
+| `rules_1` | 57.4% | 81.2% | 93.2% |
+| `rules_2` | 59.4% | 82.5% | 93.7% |
 | `learned` | 64.2% | 86.6% | 96.0% |
 | `learned_lookahead` | 66.4% | 89.1% | 97.4% |
 

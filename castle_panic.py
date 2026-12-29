@@ -434,6 +434,33 @@ def best_rules(state, moves):
 
 
 @strategy
+def better_rules(state, moves):
+    """best_rules plus three exceptions learned from the look-ahead player:
+    1. Wall up and two or more monsters on the last 3 spaces: catch the second one, not the leader.
+       The wall takes the leader.
+    2. Pile empty: don't spend a Hero or Any-color on a monster that isn't on the last 3 spaces yet.
+    3. Wall down with a monster right behind the leader: before rebuilding, use an exact card if that
+       card could catch something else within 3 turns' walk. Not if the leader is on the last space."""
+    move = best_rules(state, moves)
+    if move is None:
+        return None
+    catch = _split(moves)[0]
+    lead = max(state.monsters)
+    if state.wall and move.kind == "catch" and move.pos == lead:
+        second = [m for m in catch if m.pos != lead and state.steps_to_hit(m.pos) <= 3]
+        if second:
+            return min(second, key=lambda m: (m.card.reach > 1, -m.pos))
+    if move.kind == "wall" and state.steps_to_hit(lead) > 1 and lead - 1 in state.monsters:
+        busy = [m for m in catch if m.card.reach == 1
+                and any(0 < q - p <= 3 for q in m.card.hits for p in state.monsters if p != m.pos)]
+        if busy:
+            return max(busy, key=lambda m: m.pos)
+    if not state.pile_size and move.kind == "catch" and move.card.reach > 1 and state.steps_to_hit(move.pos) > 3:
+        return None
+    return move
+
+
+@strategy
 def use_the_wall(state, moves):
     """While the wall stands, let it catch the leader; spend cards on the others."""
     if state.wall and len(state.monsters) > 1:

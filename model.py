@@ -154,24 +154,77 @@ def learned(state, moves):
     return learned.play(state, moves)
 
 
+def lookahead_player(net, samples=40, top=4, seed=0):
+    """Think one turn further: for the `top` moves the net likes best, deal out `samples` possible
+    next turns (new monster, new card), find the best reply in each, and average."""
+    rng = random.Random(seed)
+
+    def play(state, moves):
+        options = moves + [None]
+        cnt = counts(state)
+        first = net.raw(np.array([after(state, m, cnt) for m in options], np.float32))
+        options = [options[i] for i in np.argsort(-first)[:top]]
+        if len(options) == 1:
+            return options[0]
+        seeds = [rng.random() for _ in range(samples)]      # same futures for every option
+        score = np.zeros((len(options), samples))
+        rows, slots = [], []
+        for a, m in enumerate(options):
+            for k, s in enumerate(seeds):
+                g = state.imagine(random.Random(s))
+                if m:
+                    g.play(m)
+                g.finish_turn()
+                if g.over():
+                    score[a, k] = not g.lost
+                    continue
+                g.draw()
+                cnt = counts(g)
+                for reply in g.legal_moves() + [None]:
+                    rows.append(after(g, reply, cnt))
+                    slots.append(a * samples + k)
+        if rows:
+            best = np.zeros(score.size)
+            np.maximum.at(best, slots, 1 / (1 + np.exp(-net.raw(np.array(rows, np.float32)))))
+            score += best.reshape(score.shape)
+        return options[int(score.mean(1).argmax())]
+    return play
+
+
+@c.strategy
+def learned_lookahead(state, moves):
+    """The trained model, thinking one turn further ahead. Strongest player here, but slow."""
+    if state.solo:                      # solo turns can hold several plays, so this doesn't apply
+        return learned(state, moves)
+    if not hasattr(learned_lookahead, "play"):
+        learned_lookahead.play = lookahead_player(Net.load())
+    return learned_lookahead.play(state, moves)
+
+
 def _collect(job):
-    """Play games with some random plays mixed in; keep positions reached after the last random play."""
+    """Self-play positions, labeled with whether that game was won.
+
+    Most games get one random play, so unusual positions get seen. Only positions from that play on
+    are kept, because the result says nothing fair about the ones before it. If the game ends before
+    the random play comes up, nothing is kept: keeping those games would oversample early losses.
+    """
     seed, games, params = job
     rng = random.Random(seed)
     strat = player(Net(params)) if params else c.best_rules
     X, y = [], []
     for i in range(games):
         g = c.Game(2, random.Random(f"train{seed}/{i}"), start_cards=rng.choice((1, 2, 2, 3, 3, 4, 5)))
-        deviate = rng.randint(0, 18)        # one random play per game, so unusual positions get seen
-        rows = []
+        deviate = rng.randint(0, 14)        # 0 = no random play, keep the whole game
+        rows, keep = [], [deviate == 0]
 
-        def play(state, moves, rows=rows):
-            if state.turns == deviate:
-                rows.clear()
-                m = rng.choice(moves)
+        def play(state, moves):
+            if not keep[0] and state.turns >= deviate:
+                keep[0] = True
+                m = rng.choice(moves + [None])
             else:
                 m = strat(state, moves)
-            rows.append(after(state, m))
+            if keep[0]:
+                rows.append(after(state, m))
             return m
         won = g.run(play)
         X += rows
@@ -202,7 +255,7 @@ def win_rate(net, players, games=10000, seed=77):
     return sum(r) / len(r)
 
 
-def train(rounds=4, games=100000):
+def train(rounds=4, games=140000):
     rng = np.random.default_rng(0)
     net = None
     for r in range(rounds):

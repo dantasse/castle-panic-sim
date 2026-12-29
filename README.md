@@ -7,22 +7,27 @@ nothing else; the learned player and the advisor need numpy.
     python castle_panic.py                              # compare every built-in strategy
     python castle_panic.py --players 3 --games 20000
     python castle_panic.py --file my_strategies.py      # add your own
-    python castle_panic.py --watch best_rules --seed 7  # print one game turn by turn
-    python castle_panic.py --file model.py --only best_rules,learned
+    python castle_panic.py --watch better_rules --seed 7  # print one game turn by turn
+    python castle_panic.py --file model.py --only better_rules,learned
     python advise.py --board "G..S.GMGR" --hands "wall, green triangle" "green square, red square" \
                      --turn 2 --pile G                  # rate every move in a position
 
-Win rates over 20,000 games:
+Win rates over 40,000 games or more:
 
 | Player | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| `best_rules` | 56.9% | 81.4% | 93.1% |
-| `learned` | 64.1% | 86.3% | 95.6% |
+| `best_rules` | 57.4% | 81.2% | 93.2% |
+| `better_rules` | 59.4% | 82.5% | 93.7% |
+| `learned` | 64.2% | 86.6% | 96.0% |
+| `learned_lookahead` | 66.4% | 89.1% | 97.4% |
+
+`learned_lookahead` was measured on 2,500 to 4,000 games. It takes about 0.1 seconds a game, over 100 times
+as long as `learned`, so use a smaller `--games`.
 
 - `castle_panic.py`: rules, built-in strategies and the comparison tool. The docstring at the top
   explains what a strategy receives and returns.
 - `my_strategies.py`: a starter file for new strategies.
-- `model.py`, `model.npz`: the learned player. `python model.py train` retrains it in about 5 minutes.
+- `model.py`, `model.npz`: the learned player. `python model.py train` retrains it in about 6 minutes.
 - `advise.py`: rates every move in a position.
 - `find_disagreements.py`: finds turns where a strategy's choice is clearly worse than another play.
 - `experiment_player_count.py`: shows that extra players only help by adding a starting card each.

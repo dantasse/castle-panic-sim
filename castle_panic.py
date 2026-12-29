@@ -398,6 +398,42 @@ def exact_and_tomorrow_boot(state, moves):
 
 
 @strategy
+def wall_takes_it(state, moves):
+    """If the wall is up and a monster is on the last space, let the wall take it, as long as you can
+    catch something else now and someone has the Wall card or a card for the next monster in line."""
+    lead = max(state.monsters, default=-1)
+    if state.wall and state.steps_to_hit(lead) == 1:
+        def covered(m):
+            cards = [c for h in state.hands for c in h if c.kind == "catch"]
+            cards.remove(m.card)
+            rest = [p for p in state.monsters if p not in (lead, m.pos)]
+            return not rest or any(x > max(rest) for c in cards for x in c.hits)
+        has_wall_card = any(c.kind == "wall" for h in state.hands for c in h)
+        good = [m for m in moves if m.kind == "catch" and m.pos != lead and (has_wall_card or covered(m))]
+        if good:
+            return exact_and_tomorrow_boot(state, good)
+    return exact_and_tomorrow_boot(state, moves)
+
+
+@strategy
+def best_rules(state, moves):
+    """The best rule list so far. exact_and_tomorrow_boot, plus two fixes:
+    - catch the leader before rebuilding the wall, if you can
+    - Boot plain goblins, because a special monster does its trick again when it comes back"""
+    catch, boot, wall = _split(moves)
+    lead = max(state.monsters, default=-1)
+    if wall and any(m.pos == lead for m in catch):
+        moves = catch
+    move = exact_and_tomorrow_boot(state, moves)
+    about_to_lose = not state.wall and state.steps_to_hit(lead) == 1
+    if move and move.kind == "boot" and not about_to_lose:
+        goblins = [m for m in boot if state.monsters[m.pos] == "goblin"]
+        if goblins:
+            return max(goblins, key=lambda m: m.pos)
+    return move
+
+
+@strategy
 def use_the_wall(state, moves):
     """While the wall stands, let it catch the leader; spend cards on the others."""
     if state.wall and len(state.monsters) > 1:
@@ -477,7 +513,7 @@ def _lookahead(state, moves, rollouts):
                 g.play(m)
             if not g.solo or m is None:
                 g.finish_turn()
-            wins += g.run(rebuild_first)
+            wins += g.run(best_rules)
         if wins > best_wins:
             best, best_wins = m, wins
     return best

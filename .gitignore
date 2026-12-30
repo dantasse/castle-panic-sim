@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 turns.json
+fast/libcp.so
+fast/rules
+fast/bound

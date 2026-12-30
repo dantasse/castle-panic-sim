@@ -462,6 +462,29 @@ def rules_2(state, moves):
 
 
 @strategy
+def basic_4(state, moves):
+    """Basic strategy: the best 4-rule list found by fast/rules.cpp. Do the first one you can:
+    1. If nobody can catch the leader, rebuild the wall.
+    2. Catch the closest monster on the last 3 spaces, with an exact card if possible.
+    3. If nobody can catch the leader, Boot the closest Goblin.
+    4. Catch a monster with an exact card if you can, otherwise a wild; closest first."""
+    catch, boot, wall = _split(moves)
+    lead = max(state.monsters, default=-1)
+    leader_free = not any(m.pos == lead for m in catch)
+    if wall and leader_free:
+        return wall[0]
+    danger = [m for m in catch if state.steps_to_hit(m.pos) <= 3]
+    if danger:
+        return min(danger, key=lambda m: (-m.pos, m.card.reach))
+    goblins = [m for m in boot if state.monsters[m.pos] == "goblin"]
+    if goblins and leader_free:
+        return max(goblins, key=lambda m: m.pos)
+    if catch:
+        return min(catch, key=lambda m: (m.card.reach > 1, -m.pos))
+    return None
+
+
+@strategy
 def use_the_wall(state, moves):
     """While the wall stands, let it catch the leader; spend cards on the others."""
     if state.wall and len(state.monsters) > 1:

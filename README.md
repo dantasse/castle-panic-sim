@@ -16,20 +16,32 @@ Win rates over 40,000 games or more:
 
 | Player | 2 players | 3 players | 4 players |
 |---|---|---|---|
+| `basic_4` | 55.8% | 79.8% | 92.6% |
 | `rules_1` | 57.4% | 81.2% | 93.2% |
 | `rules_2` | 59.4% | 82.5% | 93.7% |
-| `learned` | 64.2% | 86.6% | 96.0% |
-| `learned_lookahead` | 66.4% | 89.1% | 97.4% |
+| `learned` | 67.0% | 88.2% | 96.6% |
+| `learned_lookahead` | about 69% | | |
 
-`learned_lookahead` was measured on 2,500 to 4,000 games. It takes about 0.1 seconds a game, over 100 times
-as long as `learned`, so use a smaller `--games`.
+`learned_lookahead` was measured with the fast engine on 15,000 games. In Python it takes about 0.1 seconds
+a game, over 100 times as long as `learned`, so use a smaller `--games`.
 
 - `castle_panic.py`: rules, built-in strategies and the comparison tool. The docstring at the top
   explains what a strategy receives and returns.
 - `my_strategies.py`: a starter file for new strategies.
-- `model.py`, `model.npz`: the learned player. `python model.py train` retrains it in about 6 minutes.
+- `model.py`, `model.npz`: the learned player. `python model.py train` trains a small network from scratch
+  in about 6 minutes. The saved one is larger and was trained further with `fast/train.py`.
 - `advise.py`: rates every move in a position.
 - `find_disagreements.py`: finds turns where a strategy's choice is clearly worse than another play.
 - `experiment_player_count.py`: shows that extra players only help by adding a starting card each.
+
+## Fast engine (`fast/`, C++, 2 players)
+
+- `core.h`: the game, the network and exact one-turn look-ahead.
+- `lib.cpp`, `cp.py`: play games and generate training data from Python.
+- `train.py`: fits the network to its own look-ahead values, over and over (value iteration).
+- `rules.cpp`: searches for the best rule list of each length. `./rules 3 7 110 1`
+- `bound.cpp`: a ceiling on how often perfect play could win.
+
+Build with `make` in `fast/`.
 
 One assumption: the rulebook doesn't say where a Runner goes on an empty board, so it goes on START.
